@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyberCrime Analytics — РФ</title>
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<!-- ═══ Navbar ═══ -->
+<nav class="navbar">
+  <span class="navbar-brand">🔐 CyberCrime Analytics <span style="color:#8b949e;font-size:0.85rem;font-weight:400">| РФ Киберпреступность</span></span>
+  <span class="navbar-meta" id="nav-db-count"></span>
+</nav>
+
+<!-- ═══ Tab bar ═══ -->
+<div class="tab-bar">
+  <a href="#dashboard"  class="active">📊 Дашборд</a>
+  <a href="#schemes">🎯 Схемы атак</a>
+  <a href="#killchain">⛓ Kill Chain</a>
+  <a href="#indicators">🔍 Индикаторы (IoC)</a>
+  <a href="#incidents">📋 Инциденты</a>
+  <a href="#sources">📡 Источники</a>
+</div>
+
+<!-- ═══ Content ═══ -->
+<div class="content-area">
+
+  <!-- ═══ TAB: Dashboard ═══ -->
+  <div id="dashboard" class="tab-pane active">
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="card-title">Инциденты</div>
+        <div class="metric-value" id="m-incidents">…</div>
+        <div class="metric-label">всего в базе</div>
+      </div>
+      <div class="metric-card">
+        <div class="card-title">Критических</div>
+        <div class="metric-value" id="m-critical" style="color:#f85149">…</div>
+        <div class="metric-label">требуют внимания</div>
+      </div>
+      <div class="metric-card">
+        <div class="card-title">Индикаторы (IoC)</div>
+        <div class="metric-value" id="m-indicators">…</div>
+        <div class="metric-label">активных</div>
+      </div>
+      <div class="metric-card">
+        <div class="card-title">Схемы атак</div>
+        <div class="metric-value" id="m-schemes">…</div>
+        <div class="metric-label">типов преступлений</div>
+      </div>
+      <div class="metric-card">
+        <div class="card-title">Общий ущерб</div>
+        <div class="metric-value" id="m-loss" style="color:#d29922">…</div>
+        <div class="metric-label">совокупный</div>
+      </div>
+      <div class="metric-card">
+        <div class="card-title">Новости (7 дней)</div>
+        <div class="metric-value" id="m-news" style="color:#3fb950">…</div>
+        <div class="metric-label">из подключённых источников</div>
+      </div>
+    </div>
+
+    <div class="chart-grid-3">
+      <div class="card">
+        <div class="card-title">Динамика инцидентов (2023–2024)</div>
+        <canvas id="chart-monthly" height="120"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">Распределение по тяжести</div>
+        <canvas id="chart-severity" height="160"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-grid-2">
+      <div class="card">
+        <div class="card-title">Топ-5 схем мошенничества</div>
+        <canvas id="chart-top-schemes" height="180"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">Распределение по секторам жертв</div>
+        <canvas id="chart-sectors" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: Schemes ═══ -->
+  <div id="schemes" class="tab-pane">
+    <div class="chart-grid-2">
+      <div class="card">
+        <div class="card-title">Инциденты по схемам</div>
+        <canvas id="chart-schemes-bar" height="200"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">Доля по числу случаев</div>
+        <canvas id="chart-schemes-pie" height="200"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Динамика по месяцам (нажмите на карточку для фильтра)</div>
+      <canvas id="chart-schemes-trend" height="100"></canvas>
+    </div>
+    <div class="scheme-cards" id="scheme-cards"></div>
+  </div>
+
+  <!-- ═══ TAB: Kill Chain ═══ -->
+  <div id="killchain" class="tab-pane">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Модель Cyber Kill Chain (на основе MITRE ATT&amp;CK) — нажмите на этап для деталей</div>
+      <div class="kc-container" id="kc-svg-container"></div>
+    </div>
+
+    <div id="kc-detail" class="kc-detail">
+      <div class="kc-detail-grid">
+        <div class="card">
+          <div class="card-title" id="kc-detail-title">Техники</div>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Техника</th>
+                <th>Инциденты</th>
+                <th>Обнаружение</th>
+              </tr>
+            </thead>
+            <tbody id="kc-tech-tbody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Инциденты по технике</div>
+          <canvas id="chart-kc-detail" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">Сводка по этапам — инциденты и уровень обнаружения</div>
+      <canvas id="chart-kc-overview" height="120"></canvas>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: Indicators ═══ -->
+  <div id="indicators" class="tab-pane">
+    <div class="chart-grid-3">
+      <div class="card">
+        <div class="card-title">Фильтры</div>
+        <div class="filter-bar" style="flex-direction:column;align-items:flex-start">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="ioc-type">
+              <option value="">Все типы</option>
+              <option value="ip">IP</option>
+              <option value="domain">Домен</option>
+              <option value="url">URL</option>
+              <option value="hash">Хэш</option>
+              <option value="email">Email</option>
+              <option value="phone">Телефон</option>
+            </select>
+            <input id="ioc-search" type="text" placeholder="Поиск по значению…" style="min-width:200px">
+          </div>
+          <label style="color:#8b949e;font-size:0.85rem;margin-top:6px">
+            <input type="checkbox" id="ioc-active"> Только активные
+          </label>
+        </div>
+        <div class="card-title" style="margin-top:12px">Типы индикаторов</div>
+        <canvas id="chart-ioc-types" height="180"></canvas>
+      </div>
+      <div class="card" style="overflow-x:auto">
+        <table id="ioc-table" class="display" style="width:100%">
+          <thead>
+            <tr>
+              <th>Тип</th>
+              <th>Значение</th>
+              <th>Угроза</th>
+              <th>Достоверность</th>
+              <th>Источник</th>
+              <th>Первое обнаружение</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: Incidents ═══ -->
+  <div id="incidents" class="tab-pane">
+    <div class="filter-bar">
+      <select id="inc-severity">
+        <option value="">Все тяжести</option>
+        <option value="critical">Критический</option>
+        <option value="high">Высокий</option>
+        <option value="medium">Средний</option>
+        <option value="low">Низкий</option>
+      </select>
+      <select id="inc-status">
+        <option value="">Все статусы</option>
+        <option value="open">Открыт</option>
+        <option value="investigating">Расследуется</option>
+        <option value="contained">Нейтрализован</option>
+        <option value="closed">Закрыт</option>
+      </select>
+      <input id="inc-search" type="text" placeholder="Поиск по названию…" style="min-width:220px">
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table id="incidents-table" class="display" style="width:100%">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>Инцидент</th>
+            <th>Схема</th>
+            <th>Тяжесть</th>
+            <th>Статус</th>
+            <th>Сектор</th>
+            <th>Регион</th>
+            <th>Ущерб</th>
+            <th>IoC</th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══ TAB: Sources ═══ -->
+  <div id="sources" class="tab-pane">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Подключённые источники данных</div>
+      <p style="color:#8b949e;font-size:0.85rem;margin:0 0 12px">
+        <strong style="color:#3fb950">Фаза 1</strong> — активны сразу (RSS, открытые API).
+        <strong style="color:#d29922">Фаза 2</strong> — HTML-скрейпинг, запуск: <code>CYBER_MAX_PHASE=2 python run.py</code>.
+        <strong style="color:#8b949e">Фаза 3</strong> — Telegram, NLP, PDF — требует дополнительной настройки.
+      </p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Фаза</th>
+              <th>Источник</th>
+              <th>Статус</th>
+              <th>Последний успех</th>
+              <th>Записей</th>
+              <th>Действие</th>
+            </tr>
+          </thead>
+          <tbody id="sources-tbody">
+            <tr><td colspan="6" style="text-align:center;color:#8b949e">Загрузка…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Лента новостей из источников</div>
+      <div id="news-feed" class="loading">Загрузка…</div>
+    </div>
+  </div>
+
+</div><!-- /content-area -->
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+
+<script src="/js/app.js"></script>
+<script src="/js/dashboard.js"></script>
+<script src="/js/schemes.js"></script>
+<script src="/js/kill_chain.js"></script>
+<script src="/js/indicators.js"></script>
+<script src="/js/incidents.js"></script>
+<script src="/js/sources.js"></script>
+
+</body>
+</html>
